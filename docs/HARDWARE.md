@@ -11,7 +11,7 @@ Hardware specifications, GPIO pinout, and flash layout for the **BIQU / BIGTREET
 | **Target MCU** | ESP32-S3 (`Xtensa LX7` dual-core, N16R8 class) |
 | **Flash** | 16 MB (`DIO` mode, `80 MHz`) |
 | **PSRAM** | 8 MB Octal (`OPI`) PSRAM (`80 MHz`; GPIO 33–37 reserved for PSRAM) |
-| **Console / Flashing** | UART0 (`GPIO 43` / `GPIO 44`). Note: `GPIO 19` is used by **5V-OUT 3**, so native USB D-/D+ (`GPIO 19`/`GPIO 20`) is unavailable during normal operation. |
+| **Console / Flashing** | UART0 (`GPIO 43` / `GPIO 44`), available on the extra USB-C port on the long edge through a CH340K (`1A86:7522`). Note: `GPIO 19` is used by **5V-OUT 3**, so native USB D-/D+ (`GPIO 19`/`GPIO 20`) is unavailable during normal operation. |
 
 ### 16 MB Partition Layout
 

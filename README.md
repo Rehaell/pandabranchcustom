@@ -39,6 +39,43 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for full hardware, flash, PSRAM, and hi
   - `main/wifi_mgr.c/.h` — Wi-Fi AP+STA manager, network scanner, and NVS persistence
   - `main/web_server.c/.h` — Single-page WebUI (Power Outputs, Wi-Fi setup/scan, OTA upload, Reboot/Factory Reset), REST API, and real-time WebSocket (`/ws`)
 
+## Connecting & Backing Up Flash
+
+The board has an extra **USB-C port on its long edge**, near the ESP32-S3 module, that is not one of the 5V outputs. It connects to UART0 through a CH340K USB-to-serial chip (`1A86:7522`), so there is no need to solder. `esptool` can reset the chip through it, so no BOOT button is needed either.
+
+> **macOS:** The built-in driver does not support this chip. Install [WCH's CH34x driver](https://github.com/WCHSoftGroup/ch34xser_macos) and approve it in **System Settings > General > Login Items & Extensions > Driver Extensions**. The port then appears as `/dev/cu.wchusbserial*`.
+
+Disconnect everything from the power outputs first, since each `esptool` command restarts the board. Adjust the port as needed:
+
+```bash
+# 1. Check the connection (should report ESP32-S3 and 16MB)
+esptool --chip esp32s3 --port /dev/ttyUSB0 flash-id
+
+# 2. Back up the full 16 MB flash
+esptool --chip esp32s3 --port /dev/ttyUSB0 -b 230400 read-flash 0x0 0x1000000 flash_backup_16mb.bin
+
+# 3. Check the backup against the device
+esptool --chip esp32s3 --port /dev/ttyUSB0 -b 230400 verify-flash 0x0 flash_backup_16mb.bin
+```
+
+The file should be exactly 16,777,216 bytes.
+
+If the backup stops partway with an error such as `Invalid head of packet`, read it in 1 MB pieces instead. Failed pieces are retried, so one glitch does not restart the whole read (bash or zsh):
+
+```bash
+for i in {0..15}; do
+  until esptool --chip esp32s3 --port /dev/ttyUSB0 -b 230400 --after no-reset \
+    read-flash $((i * 1048576)) 1048576 part-$(printf %02d $i).bin; do sleep 2; done
+done
+cat part-*.bin > flash_backup_16mb.bin
+```
+
+Then run step 3 to check it.
+
+These are `esptool` v5 command names. Older versions use `esptool.py` with `flash_id`, `read_flash` and `verify_flash`.
+
+> **Important:** Keep the backup private. It can contain your Wi-Fi password and printer access code. Back up each device separately.
+
 ## Option 1: Flashing with ESPHome (Recommended for Home Assistant)
 
 ```bash
